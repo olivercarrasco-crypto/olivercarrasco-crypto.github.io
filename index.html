@@ -283,131 +283,391 @@
     </footer>
 
 
-    <!-- ================================= -->
-    <!-- JAVASCRIPT: SISTEMA DE FAVORITOS -->
-    <!-- ================================= -->
+    
+<!-- ================================= -->
+<!-- SUPABASE JAVASCRIPT -->
+<!-- ================================= -->
 
-    <script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
-        document.addEventListener("DOMContentLoaded", function () {
+<script>
 
-            const buttons = document.querySelectorAll(".favorite-button");
+document.addEventListener("DOMContentLoaded", async function () {
 
-            const favoritesContainer = document.getElementById("favorite-projects");
+    // SUPABASE CONNECTION
 
-            const emptyMessage = document.getElementById("empty-message");
+    const SUPABASE_URL =
+        "https://bdbydxwbpnkeeonclprh.supabase.co";
 
-            // Recuperar favoritos guardados
-            let favorites = JSON.parse(
-                localStorage.getItem("artquitect-favorites")
-            ) || [];
+    const SUPABASE_KEY =
+        "sb_publishable_jToXxuTLnhXnlvSgwqA34Q_xkE7exfY";
 
-
-            // ACTUALIZAR LA SECCIÓN DE FAVORITOS
-            function updateFavorites() {
-
-                favoritesContainer.innerHTML = "";
-
-                // Actualizar el texto de los botones
-                buttons.forEach(button => {
-
-                    const id = button.dataset.project;
-
-                    if (favorites.includes(id)) {
-
-                        button.textContent = "♥ Saved";
-
-                    } else {
-
-                        button.textContent = "♡ Save Project";
-
-                    }
-
-                });
+    const supabaseClient = window.supabase.createClient(
+        SUPABASE_URL,
+        SUPABASE_KEY
+    );
 
 
-                // Mostrar los proyectos guardados
-                favorites.forEach(id => {
+    // HTML ELEMENTS
 
-                    const originalCard = document.querySelector(
-                        `[data-project-id="${id}"]`
-                    );
+    const authForm = document.getElementById("auth-form");
+    const emailInput = document.getElementById("auth-email");
+    const passwordInput = document.getElementById("auth-password");
 
-                    if (!originalCard) return;
+    const signUpButton = document.getElementById("sign-up-button");
+    const signOutButton = document.getElementById("sign-out-button");
 
-                    const favoriteCard = originalCard.cloneNode(true);
+    const authStatus = document.getElementById("auth-status");
+    const authMessage = document.getElementById("auth-message");
 
-                    // Quitar el botón de guardar de la copia
-                    const favoriteButton = favoriteCard.querySelector(
-                        ".favorite-button"
-                    );
-
-                    if (favoriteButton) {
-                        favoriteButton.remove();
-                    }
-
-                    favoritesContainer.appendChild(favoriteCard);
-
-                });
+    const buttons = document.querySelectorAll(".favorite-button");
+    const favoritesContainer = document.getElementById("favorite-projects");
+    const emptyMessage = document.getElementById("empty-message");
 
 
-                // Mostrar u ocultar el mensaje vacío
-                if (favorites.length === 0) {
+    // CURRENT USER AND FAVORITES
 
-                    emptyMessage.style.display = "block";
+    let currentUser = null;
+    let favorites = [];
+
+
+    // DISPLAY MESSAGES
+
+    function showMessage(message, type = "") {
+
+        authMessage.textContent = message;
+        authMessage.className = type;
+
+    }
+
+
+    // UPDATE FAVORITES ON SCREEN
+
+    function updateFavorites() {
+
+        favoritesContainer.innerHTML = "";
+
+        buttons.forEach(button => {
+
+            const id = button.dataset.project;
+
+            button.textContent = favorites.includes(id)
+                ? "♥ Saved"
+                : "♡ Save Project";
+
+            button.disabled = !currentUser;
+
+        });
+
+
+        favorites.forEach(id => {
+
+            const originalCard = document.querySelector(
+                `[data-project-id="${id}"]`
+            );
+
+            if (!originalCard) return;
+
+            const favoriteCard = originalCard.cloneNode(true);
+
+            const copiedButton =
+                favoriteCard.querySelector(".favorite-button");
+
+            if (copiedButton) {
+                copiedButton.remove();
+            }
+
+            favoritesContainer.appendChild(favoriteCard);
+
+        });
+
+
+        emptyMessage.style.display =
+            favorites.length === 0 ? "block" : "none";
+
+    }
+
+
+    // LOAD FAVORITES FROM SUPABASE
+
+    async function loadFavorites() {
+
+        favorites = [];
+
+        if (!currentUser) {
+            updateFavorites();
+            return;
+        }
+
+        const { data, error } = await supabaseClient
+            .from("favorites")
+            .select("project_id")
+            .eq("user_id", currentUser.id);
+
+        if (error) {
+
+            showMessage(
+                "Could not load favorites: " + error.message,
+                "error"
+            );
+
+            updateFavorites();
+            return;
+        }
+
+        favorites = data.map(item => item.project_id);
+
+        updateFavorites();
+
+    }
+
+
+    // CREATE ACCOUNT
+
+    signUpButton.addEventListener("click", async function () {
+
+        showMessage("Creating account...");
+
+        const { data, error } = await supabaseClient.auth.signUp({
+
+            email: emailInput.value.trim(),
+            password: passwordInput.value
+
+        });
+
+        if (error) {
+
+            showMessage(error.message, "error");
+            return;
+
+        }
+
+        if (data.session && data.user) {
+
+            currentUser = data.user;
+
+            authStatus.textContent =
+                "Signed in as " + currentUser.email;
+
+            showMessage("Account created successfully!", "success");
+
+            await loadFavorites();
+
+        } else {
+
+            showMessage(
+                "Account created. Now sign in with your email and password.",
+                "success"
+            );
+
+        }
+
+    });
+
+
+    // SIGN IN
+
+    authForm.addEventListener("submit", async function (event) {
+
+        event.preventDefault();
+
+        showMessage("Signing in...");
+
+        const { data, error } =
+            await supabaseClient.auth.signInWithPassword({
+
+                email: emailInput.value.trim(),
+                password: passwordInput.value
+
+            });
+
+        if (error) {
+
+            showMessage(error.message, "error");
+            return;
+
+        }
+
+        currentUser = data.user;
+
+        authStatus.textContent =
+            "Signed in as " + currentUser.email;
+
+        showMessage("Welcome to ARTquitect!", "success");
+
+        await loadFavorites();
+
+    });
+
+
+    // SIGN OUT
+
+    signOutButton.addEventListener("click", async function () {
+
+        const { error } = await supabaseClient.auth.signOut();
+
+        if (error) {
+
+            showMessage(error.message, "error");
+            return;
+
+        }
+
+        currentUser = null;
+        favorites = [];
+
+        authStatus.textContent =
+            "You are signed out. Sign in to save projects.";
+
+        showMessage("You have signed out.", "success");
+
+        updateFavorites();
+
+    });
+
+
+    // SAVE OR REMOVE FAVORITES
+
+    buttons.forEach(button => {
+
+        button.addEventListener("click", async function () {
+
+            if (!currentUser) {
+
+                showMessage(
+                    "Please sign in before saving projects.",
+                    "error"
+                );
+
+                return;
+
+            }
+
+            const projectId = this.dataset.project;
+
+            this.disabled = true;
+
+            if (favorites.includes(projectId)) {
+
+                const { error } = await supabaseClient
+                    .from("favorites")
+                    .delete()
+                    .eq("user_id", currentUser.id)
+                    .eq("project_id", projectId);
+
+                if (error) {
+
+                    showMessage(error.message, "error");
 
                 } else {
 
-                    emptyMessage.style.display = "none";
+                    favorites = favorites.filter(
+                        id => id !== projectId
+                    );
+
+                    showMessage(
+                        "Project removed from favorites.",
+                        "success"
+                    );
+
+                }
+
+            } else {
+
+                const { error } = await supabaseClient
+                    .from("favorites")
+                    .insert({
+
+                        user_id: currentUser.id,
+                        project_id: projectId
+
+                    });
+
+                if (error) {
+
+                    showMessage(error.message, "error");
+
+                } else {
+
+                    favorites.push(projectId);
+
+                    showMessage(
+                        "Project saved successfully!",
+                        "success"
+                    );
 
                 }
 
             }
 
-
-            // ACTIVAR LOS BOTONES
-            buttons.forEach(button => {
-
-                button.addEventListener("click", function () {
-
-                    const id = this.dataset.project;
-
-                    // Si ya está guardado, quitarlo
-                    if (favorites.includes(id)) {
-
-                        favorites = favorites.filter(
-                            item => item !== id
-                        );
-
-                    } else {
-
-                        // Si no está guardado, agregarlo
-                        favorites.push(id);
-
-                    }
-
-
-                    // Guardar en el navegador
-                    localStorage.setItem(
-                        "artquitect-favorites",
-                        JSON.stringify(favorites)
-                    );
-
-
-                    // Actualizar la página
-                    updateFavorites();
-
-                });
-
-            });
-
-
-            // Mostrar favoritos al abrir la página
             updateFavorites();
 
         });
 
-    </script>
+    });
+
+
+    // RESTORE SESSION WHEN PAGE RELOADS
+
+    const { data, error } =
+        await supabaseClient.auth.getSession();
+
+    if (error) {
+
+        showMessage(error.message, "error");
+
+    }
+
+    currentUser = data.session?.user || null;
+
+    if (currentUser) {
+
+        authStatus.textContent =
+            "Signed in as " + currentUser.email;
+
+        signOutButton.hidden = false;
+
+        await loadFavorites();
+
+    } else {
+
+        authStatus.textContent =
+            "Sign in or create an account to save your favorite projects.";
+
+        signOutButton.hidden = true;
+
+        updateFavorites();
+
+    }
+
+
+    // UPDATE SIGN OUT BUTTON AFTER AUTH CHANGES
+
+    supabaseClient.auth.onAuthStateChange((event, session) => {
+
+        if (event === "SIGNED_OUT") {
+
+            currentUser = null;
+            favorites = [];
+
+            signOutButton.hidden = true;
+
+            authStatus.textContent =
+                "You are signed out. Sign in to save projects.";
+
+            updateFavorites();
+
+        } else if (event === "SIGNED_IN") {
+
+            signOutButton.hidden = false;
+
+        }
+
+    });
+
+});
+
+</script>
 
 </body>
 </html>
