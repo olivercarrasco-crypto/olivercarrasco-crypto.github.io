@@ -464,4 +464,91 @@ header {
     margin-top: 20px;
 }
 
+
+
+/* =========================================
+   14. SUPABASE USER ACCOUNT
+========================================= */
+
+.auth-section {
+    background: #ffffff;
+    max-width: 650px;
+    margin: 0 auto 35px;
+    padding: 25px;
+    border: 1px solid #e0e0e0;
+    border-radius: 10px;
+    box-shadow: 0 4px 14px rgba(0,0,0,0.04);
+    text-align: left;
+}
+
+.auth-section h2 {
+    color: #8B4513;
+    text-align: center;
+    font-size: 24px;
+    margin-bottom: 10px;
+}
+
+.auth-section p {
+    color: #555;
+    text-align: center;
+    font-size: 14px;
+    margin: 12px 0;
+}
+
+.auth-section label {
+    display: block;
+    margin: 12px 0 6px;
+    font-weight: 600;
+    font-size: 14px;
+}
+
+.auth-section input {
+    width: 100%;
+    padding: 11px;
+    border: 1px solid #ccc;
+    border-radius: 6px;
+    font-size: 15px;
+}
+
+.auth-actions {
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 18px;
+}
+
+.auth-actions button {
+    background: #8B4513;
+    color: white;
+    border: none;
+    border-radius: 20px;
+    padding: 10px 20px;
+    cursor: pointer;
+}
+
+.auth-actions button:hover {
+    background: #6a340d;
+}
+
+#auth-message.error {
+    color: #b42318;
+}
+
+#auth-message.success {
+    color: #18794e;
+}
+
+@media (max-width: 600px) {
+    .auth-section {
+        padding: 20px 16px;
+    }
+
+    .auth-actions {
+        flex-direction: column;
+    }
+
+    .auth-actions button {
+        width: 100%;
+    }
 }
